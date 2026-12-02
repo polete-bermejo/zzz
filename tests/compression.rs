@@ -1,15 +1,17 @@
-use std::fs;
+use std::fs::{self};
 
-use zzz::short_in_line_compress;
+use zzz::{
+    compression::dumb_byte_seq::short_byte_seq_compress_with_ram,
+    decompression::dumb_byte_seq::short_byte_seq_decompress_with_ram,
+};
 
 #[test]
-fn short_compression() {
-    let raw = fs::read("/usr/local/bin/floord").unwrap();
+fn seq_byte_dumb_compression() {
+    let raw = fs::read("target/debug/libzzz.rlib").unwrap();
 
-    let shorted = short_in_line_compress(&raw);
-    println!("raw len: {},\nshorted len: {}", raw.len(), shorted.len());
-    let reduction = (raw.len() as f64 - shorted.len() as f64) / raw.len() as f64 * 100.0;
-
-    println!("{:.2}% reduction", reduction);
-    //println!("raw: {:?}\nshorted: {:?}", raw, shorted)
+    let shorted = short_byte_seq_compress_with_ram(&raw);
+    assert!(raw != shorted);
+    println!("raw len: {}\ncom len: {}", raw.len(), shorted.len());
+    let bloated = short_byte_seq_decompress_with_ram(&shorted);
+    assert_eq!(raw.as_slice(), bloated.as_slice());
 }
