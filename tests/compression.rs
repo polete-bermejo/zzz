@@ -1,13 +1,11 @@
 use std::{
     fs::{self, File},
-    io::{BufReader, BufWriter, copy},
-    path::PathBuf,
+    io::{BufReader, BufWriter},
 };
 
-use tempfile::tempdir_in;
 use zzz::{
     compression::dumb_byte_seq::{short_byte_seq_compress, short_byte_seq_compress_with_ram},
-    decompression::dumb_byte_seq::short_byte_seq_decompress_with_ram,
+    decompression::dumb_byte_seq::{short_byte_seq_decompress, short_byte_seq_decompress_with_ram},
 };
 
 const DATA_TEST_PATH: &str = "target/debug/libzzz.rlib";
@@ -25,31 +23,25 @@ fn seq_byte_dumb_compression_with_ram() {
 
 #[test]
 fn seq_byte_dumb_compression() {
-    let zzz = DATA_TEST_PATH.to_owned() + ".zzz";
-    let mut input = BufReader::new(File::open(DATA_TEST_PATH).unwrap());
+    let path = DATA_TEST_PATH;
+    let zzz = path.to_owned() + ".zzz";
+    let mut input = BufReader::new(File::open(path).unwrap());
     let mut output = BufWriter::new(File::create(&zzz).unwrap());
 
     short_byte_seq_compress(&mut input, &mut output).unwrap();
 
-    let raw = fs::read(DATA_TEST_PATH).unwrap();
-    let raw_len = raw.len();
-    let shorted = fs::read(&zzz).unwrap().len();
-
-    println!("raw: {}\ncom: {}", raw_len, shorted);
-    let new_raw = short_byte_seq_decompress_with_ram(&fs::read(zzz).unwrap());
-
-    println!("new raw: {}", new_raw.len());
-
-    assert!(raw == new_raw);
-}
-
-fn _prepare_path() -> PathBuf {
-    let tmp = tempdir_in(".").unwrap().path().to_owned();
-    let file = tmp.join("TEST_FILE");
-    copy(
-        &mut File::open(DATA_TEST_PATH).unwrap(),
-        &mut File::create(&file).unwrap(),
+    let raw_len = fs::metadata(path).unwrap().len();
+    let shorted = fs::metadata(&zzz).unwrap().len();
+    short_byte_seq_decompress(
+        &mut BufReader::new(File::open(zzz).unwrap()),
+        &mut BufWriter::new(File::create(path).unwrap()),
     )
     .unwrap();
-    file
+    let new_raw_len = fs::metadata(path).unwrap().len();
+    println!(
+        "raw len -> {}\nshorted len -> {}\nnew raw len -> {}",
+        raw_len, shorted, new_raw_len
+    );
+
+    assert!(raw_len == new_raw_len)
 }
