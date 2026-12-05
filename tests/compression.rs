@@ -51,11 +51,11 @@ fn sample_data() -> Vec<u8> {
 
     for byte in 0u8..=255 {
         let repetitions = (byte as usize % 7) + 1;
-        data.extend(std::iter::repeat(byte).take(repetitions));
+        data.extend(std::iter::repeat_n(byte, repetitions));
     }
 
     // Long run: the encoder must emit several `(byte, count)` pairs.
-    data.extend(std::iter::repeat(b'x').take(300));
+    data.extend(std::iter::repeat_n(b'x', 300));
 
     data.extend_from_slice(b"the quick brown fox jumps over the lazy dog");
     data
@@ -206,7 +206,8 @@ fn lz77_compression_is_deterministic_by_hash() {
 #[test]
 fn lz77_compression() {
     let path = DATA_TEST_PATH;
-    let zzz = path.to_owned() + ".zzz";
+    let tmp = tempdir().unwrap();
+    let zzz = tmp.path().with_extension(".zzz");
     let mut input = BufReader::new(File::open(path).unwrap());
     let mut output = BufWriter::new(File::create(&zzz).unwrap());
 
